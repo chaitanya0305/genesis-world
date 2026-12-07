@@ -64,8 +64,9 @@ def _kernel_update_imu_raw_data(
         offset_pos_world = gu.qd_transform_by_quat(offset_pos, quat)
         acc = acc + acc_ang.cross(offset_pos_world) + ang.cross(ang.cross(offset_pos_world))
 
-        # An accelerometer measures proper acceleration, so gravity is subtracted before rotating into the sensor frame
-        sensor_quat = gu.qd_transform_quat_by_quat(quat, offset_quat)
+        # An accelerometer measures proper acceleration, so gravity is subtracted before rotating into the sensor frame.
+        # The mounting rotation is expressed in the link frame, so the sensor orientation is quat * offset_quat.
+        sensor_quat = gu.qd_transform_quat_by_quat(offset_quat, quat)
         local_acc = gu.qd_inv_transform_by_quat(acc - rigid_info.gravity[i_b], sensor_quat)
         local_ang = gu.qd_inv_transform_by_quat(ang, sensor_quat)
         local_mag = gu.qd_inv_transform_by_quat(mag, sensor_quat)

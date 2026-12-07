@@ -165,15 +165,16 @@ def test_sensor(free_box, show_viewer, tol, n_envs):
     assert_allclose(imu.read().ang_vel, (0.0, 0.0, 0.0), tol=1e-5)
     assert_allclose(imu.read().mag, (-MAG_FIELD[0], -MAG_FIELD[1], MAG_FIELD[2]), tol=tol)
 
-    # rotate IMU 90 deg around x axis means gravity should be along -y axis
+    # Rotating the IMU 90 deg about the X axis of the link moves the proper acceleration from +Z to +Y, whatever the yaw
+    # of the link. The magnetic field is rotated by the yaw of the link first, then by the mounting rotation.
     imu.set_quat_offset(gu.euler_to_quat((90.0, 0.0, 0.0)))
     scene.step()
-    assert_allclose(imu.read().lin_acc, (0.0, GRAVITY, 0.0), tol=5e-6)
-    assert_allclose(imu.read().mag, (-MAG_FIELD[0], -MAG_FIELD[2], -MAG_FIELD[1]), tol=tol)
+    assert_allclose(imu.read().lin_acc, (0.0, -GRAVITY, 0.0), tol=5e-6)
+    assert_allclose(imu.read().mag, (-MAG_FIELD[0], MAG_FIELD[2], MAG_FIELD[1]), tol=tol)
 
     imu.set_acc_cross_axis_coupling((0.0, 1.0, 0.0))
     scene.step()
-    assert_allclose(imu.read().lin_acc, GRAVITY, tol=5e-6)
+    assert_allclose(imu.read().lin_acc, -GRAVITY, tol=5e-6)
 
     scene.reset()
     box.set_dofs_velocity((1.0, 2.0, 3.0), dofs_idx_local=slice(3, None))
