@@ -1021,6 +1021,36 @@ def hinge_slide():
     return mjcf
 
 
+@pytest.fixture(scope="session")
+def hinge_slide_springref():
+    # Joint springs whose rest position 'springref' differs from the neutral position 'ref', which MuJoCo keeps apart
+    mjcf = ET.Element("mujoco", model="hinge_slide_springref")
+    ET.SubElement(mjcf, "compiler", angle="radian")
+    ET.SubElement(mjcf, "option", gravity="0 0 0")
+
+    worldbody = ET.SubElement(mjcf, "worldbody")
+    base = ET.SubElement(worldbody, "body", name="pendulum", pos="0.15 0.0 0.0")
+    ET.SubElement(
+        base, "joint", name="hinge", type="hinge", axis="0 1 0", stiffness="5.0", damping="1.0", springref="0.4"
+    )
+    ET.SubElement(base, "geom", name="geom1", type="capsule", size="0.02", fromto="0.0 0.0 0.0 0.1 0.0 0.0")
+    link1 = ET.SubElement(base, "body", name="link1", pos="0.1 0.0 0.0")
+    ET.SubElement(
+        link1,
+        "joint",
+        name="slide",
+        type="slide",
+        axis="1 0 0",
+        stiffness="50.0",
+        damping="5.0",
+        ref="0.1",
+        springref="0.3",
+    )
+    ET.SubElement(link1, "geom", name="geom2", type="capsule", size="0.015", fromto="-0.1 0.0 0.0 0.1 0.0 0.0")
+
+    return mjcf
+
+
 def ellipsoid_mjcf(semi_axes, body_name="obj", joint_name="root"):
     a, b, c = semi_axes
     mjcf = ET.Element("mujoco", model="ellipsoid")

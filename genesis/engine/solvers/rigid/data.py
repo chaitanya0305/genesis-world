@@ -184,6 +184,9 @@ class DofsInfo(Data, kind=DataKind.INFO, shape=(DOFS, DOFS_INFO_ENVS)):
     """The model parameters of each dof of the rigid solver, per environment where the options batch them."""
 
     stiffness: qd.Tensor = field(float)
+    # The deflection 'qpos - qpos0' at which the joint spring is at rest, nonzero when the spring reference of the
+    # model differs from its neutral configuration
+    spring_ref: qd.Tensor = field(float)
     invweight: qd.Tensor = field(float)
     armature: qd.Tensor = field(float)
     damping: qd.Tensor = field(float)

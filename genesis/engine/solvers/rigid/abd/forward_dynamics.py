@@ -1810,10 +1810,11 @@ def func_torque_and_passive_force(
                     for j_d in range(dof_end - dof_start):
                         I_d = [dof_start + j_d, i_b] if qd.static(rigid_config.batch_dofs_info) else dof_start + j_d
                         # Note that using dofs_state instead of qpos here allows qpos to be pulled into qpos0
-                        # instead 0: dofs_state.pos = qpos - qpos0
+                        # instead 0: dofs_state.pos = qpos - qpos0, shifted by the rest deflection of the spring
                         func_add_safe_backward(
                             [dof_start + j_d, i_b],
-                            -dyn_state.dofs.pos[dof_start + j_d, i_b] * dyn_info.dofs.stiffness[I_d],
+                            -(dyn_state.dofs.pos[dof_start + j_d, i_b] - dyn_info.dofs.spring_ref[I_d])
+                            * dyn_info.dofs.stiffness[I_d],
                             dyn_state.dofs.qf_passive,
                             BW,
                         )

@@ -3014,8 +3014,8 @@ class RigidSolver(GravityMixin, TimeBasedMixin, KinematicSolver):
 
         Gravity contributes ``-sum_i(m_i * g^T * p_i)`` over the links free to move, where ``p_i`` is the center of
         mass (COM) position of link *i*. A link fixed to the world is left out, as it is of the mass of an entity: its
-        potential is a constant of the scene. Joint springs contribute ``0.5 * sum_d(stiffness_d * (q_d - q0_d)^2)``,
-        the elastic energy stored by holding each DOF away from its neutral position. Both are state functions, so
+        potential is a constant of the scene. Joint springs contribute ``0.5 * sum_d(stiffness_d * (q_d - qs_d)^2)``,
+        the elastic energy stored by holding each DOF away from the rest position ``qs_d`` of its spring. Both are state functions, so
         their sum with the kinetic energy is conserved by a passive, frictionless, contact-free model.
 
         Contacts contribute nothing: they are resolved by the constraint solver, which stabilizes a penetration
@@ -3048,11 +3048,13 @@ class RigidSolver(GravityMixin, TimeBasedMixin, KinematicSolver):
         g_dot_p = torch.sum(gravity.unsqueeze(-2) * links_pos, dim=-1)  # (..., n_links)
         potential_energy = -torch.sum(links_mass * g_dot_p, dim=-1)
 
-        # `dofs.pos` holds the deflection `qpos - qpos0` that the spring force is proportional to, so the elastic
-        # energy integrates directly against it whatever the neutral configuration.
+        # `dofs.pos` holds the deflection `qpos - qpos0`, and the spring force is proportional to its distance from the
+        # rest deflection of the spring, so the elastic energy integrates against it whatever the neutral configuration.
+        info_envs_idx = envs_idx if self._options.batch_dofs_info else None
         dofs_pos = qd_to_torch(self.dyn_state.dofs.pos, envs_idx, dofs_idx, transpose=True)
-        stiffness = self.get_dofs_stiffness(dofs_idx, envs_idx if self._options.batch_dofs_info else None)
-        spring_energy = 0.5 * torch.sum(stiffness * dofs_pos * dofs_pos, dim=-1)
+        spring_ref = qd_to_torch(self.dyn_info.dofs.spring_ref, info_envs_idx, dofs_idx, transpose=True)
+        stiffness = self.get_dofs_stiffness(dofs_idx, info_envs_idx)
+        spring_energy = 0.5 * torch.sum(stiffness * (dofs_pos - spring_ref) ** 2, dim=-1)
         if self.n_envs == 0:
             spring_energy = spring_energy[0]
 

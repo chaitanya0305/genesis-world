@@ -147,6 +147,21 @@ def test_frictionloss(gs_sim, mj_sim, tol):
 
 
 @pytest.mark.required
+@pytest.mark.parametrize("model_name", ["hinge_slide_springref"])
+@pytest.mark.parametrize("gs_solver, gs_integrator", [(gs.constraint_solver.Newton, gs.integrator.implicitfast)])
+@pytest.mark.parametrize("backend", [gs.cpu])
+def test_joint_springref(gs_sim, mj_sim, tol):
+    (entity,) = gs_sim.entities
+    assert_allclose(entity.get_qpos(), mj_sim.model.qpos0, tol=gs.EPS)
+
+    simulate_and_check_mujoco_consistency(gs_sim, mj_sim, num_steps=1000, tol=tol)
+
+    # The springs pull each joint towards its 'springref', not towards its neutral position 'ref'
+    assert_allclose(entity.get_qpos(), mj_sim.model.qpos_spring, tol=1e-3)
+    assert_allclose(gs_sim.rigid_solver.get_potential_energy(), 0.0, tol=1e-5)
+
+
+@pytest.mark.required
 @pytest.mark.friction_torsional(True)
 @pytest.mark.parametrize(
     "model_name",
