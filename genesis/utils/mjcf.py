@@ -419,8 +419,9 @@ def parse_link(mj, i_l, scale):
         j_info["dofs_act_bias"] = np.zeros((n_dofs, 3), dtype=gs.np_float)
 
         # Every bound the file states on the actuator force of the joint applies, one after the other in the order
-        # MuJoCo clamps: a motor's control range through its gear, the actuator's own force range, and the joint-level
-        # 'actuatorfrcrange' clamping whatever drives the joint. They are collected here and composed below.
+        # MuJoCo clamps: a motor's control range through its gain, the actuator's own force range, both through the gear
+        # of the transmission, and the joint-level 'actuatorfrcrange' clamping whatever drives the joint. They are
+        # collected here and composed below.
         force_ranges = []
         i_a = -1
         try:
@@ -468,11 +469,11 @@ def parse_link(mj, i_l, scale):
                 j_info["dofs_act_gain"] = np.full((n_dofs,), float(gear * gainprm[0] * scale**3), dtype=gs.np_float)
                 j_info["dofs_act_bias"] = np.tile(gear * biasprm[:3] * scale**3, (n_dofs, 1)).astype(gs.np_float)
 
+            # A negative gain or gear swaps the bounds.
             if mj.actuator_ctrllimited[i_a] and biastype == mujoco.mjtBias.mjBIAS_NONE:
-                # A negative gear swaps the bounds.
-                force_ranges.append(np.sort(gear * mj.actuator_ctrlrange[i_a]))
+                force_ranges.append(np.sort(gear * mj.actuator_gainprm[i_a, 0] * mj.actuator_ctrlrange[i_a]))
             if mj.actuator_forcelimited[i_a]:
-                force_ranges.append(mj.actuator_forcerange[i_a])
+                force_ranges.append(np.sort(gear * mj.actuator_forcerange[i_a]))
         elif gs_type not in (gs.JOINT_TYPE.FIXED, gs.JOINT_TYPE.FREE):
             gs.logger.debug(f"(MJCF) No actuator found for joint `{j_info['name']}`")
 

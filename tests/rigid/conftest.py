@@ -1066,6 +1066,31 @@ def general_actuator():
 
 
 @pytest.fixture(scope="session")
+def geared_actuator():
+    """Generate an MJCF model whose actuators bound their force before a transmission gear or a control gain."""
+    mjcf = ET.Element("mujoco", model="geared_actuator")
+    ET.SubElement(mjcf, "option", timestep="0.01", gravity="0 0 0")
+    worldbody = ET.SubElement(mjcf, "worldbody")
+    for name, pos in (("motor", "0 0 0"), ("general", "1 0 0"), ("reversed", "2 0 0")):
+        body = ET.SubElement(worldbody, "body", name=f"link_{name}", pos=pos)
+        ET.SubElement(body, "joint", name=f"hinge_{name}", type="hinge", axis="0 0 1", damping="0.5")
+        ET.SubElement(body, "geom", type="capsule", size="0.05 0.3", mass="1.0")
+    actuator = ET.SubElement(mjcf, "actuator")
+    ET.SubElement(actuator, "motor", name="act_motor", joint="hinge_motor", gear="50", forcerange="-2 3")
+    ET.SubElement(actuator, "general", name="act_general", joint="hinge_general", gainprm="40", ctrlrange="-1 0.5")
+    ET.SubElement(
+        actuator,
+        "motor",
+        name="act_reversed",
+        joint="hinge_reversed",
+        gear="-20",
+        ctrlrange="-1 1",
+        forcerange="-0.5 0.8",
+    )
+    return mjcf
+
+
+@pytest.fixture(scope="session")
 def compound_joint():
     mjcf = ET.Element("mujoco", model="compound_joint")
     ET.SubElement(mjcf, "compiler", angle="radian")
